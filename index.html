@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quick Quiz</title>
+<style>
+:root { --bg:#f1eefb; --ink:#241a47; --box:#fff; --line:#c7bdea; --accent:#5435b5; }
+@media (prefers-color-scheme: dark) { :root { --bg:#171130; --ink:#eeeaff; --box:#251d47; --line:#4c3f85; --accent:#7a5ce0; } }
+body { margin:0; background:var(--bg); color:var(--ink); font:18px/1.5 system-ui, sans-serif; }
+main { max-width:34rem; margin:auto; padding:1.5rem 1rem; }
+button { display:block; width:100%; margin:.6rem 0; padding:.7rem 1rem; font:inherit; text-align:left; border:2px solid var(--line); border-radius:8px; background:var(--box); color:var(--ink); cursor:pointer; }
+button:disabled { cursor:default; }
+.right { background:#1d7a46; color:#fff; border-color:#1d7a46; }
+.wrong { background:#b3362d; color:#fff; border-color:#b3362d; }
+.main { background:var(--accent); color:#fff; border-color:var(--accent); text-align:center; }
+progress { width:100%; accent-color:var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Quick Quiz</h1>
+  <p id="status">5 questions, 15 seconds each.</p>
+  <progress id="timer" max="15" value="15" aria-label="Seconds left"></progress>
+  <h2 id="question"></h2>
+  <div id="options"></div>
+  <button id="next" class="main">Start quiz</button>
+</main>
+<script>
+// Edit this list to add your own questions. "answer" counts from 0.
+const questions = [
+  { q: "What does HTML stand for?", options: ["HyperText Markup Language", "HighText Machine Language", "Hyper Transfer Mark Language"], answer: 0 },
+  { q: "Which keyword defines a function in Python?", options: ["function", "def", "fun"], answer: 1 },
+  { q: "Which data structure is last in, first out?", options: ["Queue", "Array", "Stack"], answer: 2 },
+  { q: "Which language is used to style web pages?", options: ["CSS", "SQL", "C"], answer: 0 },
+  { q: "What is the binary form of 5?", options: ["110", "101", "011"], answer: 1 }
+];
+const $ = id => document.getElementById(id);
+let index = 0, score = 0, clock;
+
+function show() {
+  const item = questions[index];
+  $("status").textContent = `Question ${index + 1} of ${questions.length}. Score: ${score}`;
+  $("question").textContent = item.q;
+  $("options").replaceChildren(...item.options.map((text, i) => {
+    const b = document.createElement("button");
+    b.textContent = text;
+    b.onclick = () => answer(i);
+    return b;
+  }));
+  $("next").hidden = true;
+  $("timer").value = 15;
+  clock = setInterval(() => { if (--$("timer").value <= 0) answer(-1); }, 1000);
+}
+
+function answer(choice) {
+  clearInterval(clock);
+  const correct = questions[index].answer;
+  [...$("options").children].forEach((b, i) => {
+    b.disabled = true;
+    if (i === correct) { b.className = "right"; b.textContent += " ✓"; }
+    else if (i === choice) { b.className = "wrong"; b.textContent += " ✗"; }
+  });
+  if (choice === correct) score++;
+  $("status").textContent = (choice === -1 ? "Time is up. " : "") + `Score: ${score}`;
+  $("next").textContent = index === questions.length - 1 ? "See result" : "Next question";
+  $("next").hidden = false;
+}
+
+function finish() {
+  $("question").textContent = `You scored ${score} out of ${questions.length}`;
+  $("options").replaceChildren();
+  $("status").textContent = "Quiz finished.";
+  $("next").textContent = "Play again";
+  index = -1;
+}
+
+let started = false;
+$("next").onclick = () => {
+  if (!started || index === -1) { started = true; index = 0; score = 0; show(); }
+  else if (++index < questions.length) show();
+  else finish();
+};
+</script>
+</body>
+</html>
